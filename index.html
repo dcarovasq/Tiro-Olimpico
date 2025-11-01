@@ -1,0 +1,660 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tiro Olímpico Adaptado: Módulo HUD</title>
+    <!-- Incluir Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Incluir Font Awesome para Iconos -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@100..900&display=swap');
+        body { font-family: 'Inter', sans-serif; }
+        
+        /* Paleta de Colores Futurista (HUD) */
+        :root {
+            --color-bg: #1a1a2e; /* Fondo Oscuro Profundo */
+            --color-surface: #26264d; /* Fondo de Tarjetas (Panel de Datos) */
+            --color-text: #e0f7fa; /* Texto Blanco/Cian Claro */
+            --color-primary-neon: #00f0ff; /* Neon Cian (Acento principal) */
+            --color-accent-neon: #00ff88; /* Neon Verde (Éxito, Botones) */
+            --color-shadow-neon: rgba(0, 240, 255, 0.4); /* Sombra de Brillo Cian */
+            --color-shadow-base: rgba(0, 0, 0, 0.5); 
+        }
+        body {
+            background-color: var(--color-bg);
+            color: var(--color-text);
+            transition: all 0.3s ease-in-out;
+        }
+        .card {
+            background-color: var(--color-surface);
+            border: 1px solid var(--color-primary-neon);
+            border-radius: 0.5rem;
+            box-shadow: 0 0 10px var(--color-shadow-neon); /* Efecto de brillo */
+            transition: all 0.3s ease-in-out;
+        }
+        .card:hover {
+            transform: translateY(-4px) scale(1.005);
+            box-shadow: 0 0 15px var(--color-shadow-neon), 0 0 5px var(--color-accent-neon);
+        }
+
+        .btn-primary {
+            background-color: var(--color-accent-neon);
+            color: var(--color-bg); /* Texto oscuro para contraste en neón */
+            font-weight: 700;
+            box-shadow: 0 0 8px rgba(0, 255, 136, 0.6); /* Sombra neón verde */
+            transition: all 0.2s ease-in-out;
+        }
+        .btn-primary:hover {
+            background-color: #00c76b; 
+            transform: translateY(-2px);
+            box-shadow: 0 0 12px rgba(0, 255, 136, 0.8); 
+        }
+        .btn-primary:active {
+            transform: translateY(1px);
+            box-shadow: none; 
+        }
+
+        /* Estilo para accesibilidad: Resaltar foco de teclado (TOP) */
+        *:focus:not(.skip-link:focus) {
+            outline: 3px solid var(--color-primary-neon);
+            outline-offset: 3px;
+            border-radius: 0.25rem;
+        }
+
+        /* Skip Link Visible */
+        .skip-link:focus {
+            position: absolute;
+            top: 1rem;
+            left: 1rem;
+            background-color: var(--color-primary-neon);
+            color: var(--color-bg);
+            padding: 0.5rem 1rem;
+            z-index: 100;
+            border-radius: 0.5rem;
+            text-decoration: none;
+            clip: auto; 
+            width: auto;
+            height: auto;
+        }
+
+        /* --- Estilos para la nueva UI de Pestañas (Tabs - Paneles) --- */
+        .tab-button {
+            padding: 0.75rem 1.25rem;
+            margin-bottom: -1px;
+            border: 1px solid var(--color-surface); 
+            border-bottom: 2px solid transparent;
+            color: #8899b8; /* Gris azulado sutil */
+            font-weight: 600;
+            transition: all 0.3s ease-in-out;
+        }
+        .tab-button.active {
+            color: var(--color-primary-neon);
+            border: 1px solid var(--color-primary-neon);
+            border-bottom-color: var(--color-surface); /* Esconde la línea con el fondo del contenido */
+            background-color: var(--color-surface);
+            box-shadow: 0 0 8px rgba(0, 240, 255, 0.5); 
+            border-radius: 0.5rem 0.5rem 0 0;
+            transform: translateY(-1px);
+        }
+        .tab-button:hover {
+            color: var(--color-primary-neon);
+            background-color: #333366; /* Un azul más oscuro al hacer hover */
+        }
+        .tab-content {
+            display: none;
+            padding: 2rem; /* Más espacio interior */
+            border: 1px solid var(--color-primary-neon);
+            border-top: none;
+            border-radius: 0 0 0.5rem 0.5rem;
+            background-color: var(--color-surface);
+            box-shadow: 0 0 10px var(--color-shadow-neon) inset; /* Brillo interior */
+        }
+        .tab-content.active {
+            display: block;
+        }
+
+        /* --- Estilos para las Tarjetas de Psicología (Módulos) --- */
+        .strategy-card {
+            background-color: #2e2e5c; /* Un tono un poco más oscuro que el fondo de la tarjeta principal */
+            border: 1px solid #4a4a8d;
+            border-radius: 0.5rem;
+            padding: 1.25rem;
+            transition: all 0.3s ease-in-out;
+        }
+        .strategy-card:hover {
+            transform: scale(1.05); /* Efecto de zoom más notorio */
+            box-shadow: 0 0 15px rgba(0, 240, 255, 0.8); /* Brillo más fuerte */
+            border-color: var(--color-primary-neon);
+        }
+        .strategy-card .icon {
+            font-size: 1.8rem;
+            color: var(--color-accent-neon);
+            margin-bottom: 0.5rem;
+            text-shadow: 0 0 5px var(--color-accent-neon);
+        }
+        
+        /* --- Estilo para "Punto Clave" (Alerta de Datos) --- */
+        .key-takeaway {
+            background-color: #00ff881a; /* Verde neón muy transparente */
+            border-left: 4px solid var(--color-accent-neon);
+            padding: 1rem;
+            border-radius: 0.5rem;
+            color: var(--color-text);
+            box-shadow: 0 0 5px rgba(0, 255, 136, 0.4);
+        }
+
+        /* --- Estilos para el juego de Reencuadre (Error de Sistema) --- */
+        .game-thought-box {
+            background-color: #331a1a; /* Fondo rojo oscuro */
+            border-color: #ff5555; /* Borde rojo neón */
+            color: #ff5555; /* Texto rojo neón */
+            box-shadow: 0 0 8px rgba(255, 0, 0, 0.6);
+        }
+
+        /* Título Principal (Efecto HUD) */
+        .section-title {
+            color: var(--color-primary-neon);
+            text-shadow: 0 0 8px var(--color-shadow-neon);
+            font-weight: 900;
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+        }
+
+    </style>
+</head>
+<body>
+    <!-- Enlace para Saltarse la Navegación (Crucial para Accesibilidad) -->
+    <a href="#main-content" class="skip-link sr-only">Saltar al Contenido Principal</a>
+
+    <!-- Header y Controles de Accesibilidad -->
+    <header class="mb-10 p-6 shadow-xl sticky top-0 z-10 bg-[var(--color-bg)]/90 backdrop-blur-md border-b-2 border-cyan-700 transition-all duration-300">
+        <div class="flex flex-col sm:flex-row justify-between items-center">
+            <div class="flex items-center space-x-3 mb-4 sm:mb-0">
+                <!-- Icono de Diana Estilizada -->
+                <svg class="w-12 h-12 fill-current text-[var(--color-primary-neon)]" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M12 2C6.477 2 2 6.477 2 12s4.477 10 10 10 10-4.477 10-10S17.523 2 12 2zm0 18c-4.411 0-8-3.589-8-8s3.589-8 8-8 8 3.589 8 8-3.589 8-8 8zm0-12a4 4 0 100 8 4 4 0 000-8zm0 6a2 2 0 110-4 2 2 0 010 4z"/>
+                </svg>
+                <h1 class="text-4xl font-extrabold section-title">
+                    MÓDULO DE TIRO ADAPTADO
+                </h1>
+            </div>
+            <div class="flex space-x-3 items-center">
+                <!-- Selectores de Tamaño de Texto con ARIA -->
+                <button id="btn-text-decrease" class="p-2 rounded-lg font-bold text-lg btn-primary" aria-label="Disminuir tamaño de texto">A-</button>
+                <button id="btn-text-increase" class="p-2 rounded-lg font-bold text-lg btn-primary" aria-label="Aumentar tamaño de texto">A+</button>
+            </div>
+        </div>
+    </header>
+
+    <main id="main-content" class="grid grid-cols-1 lg:grid-cols-3 gap-8 p-4 max-w-7xl mx-auto">
+        
+        <!-- Contenido Principal - UI de Pestañas (Columna 1) -->
+        <section class="lg:col-span-2 space-y-8">
+            <h2 class="text-3xl font-bold pb-2 section-title">DATOS: GUÍA DE REFERENCIA</h2>
+            
+            <!-- Contenedor de Pestañas con Rol ARIA Tablist -->
+            <div class="card p-0">
+                <!-- Botones de Pestañas (5 en total) -->
+                <div class="flex border-b border-[var(--color-primary-neon)]/50" role="tablist" aria-label="Secciones de la Guía">
+                    <button id="tab-desc-btn" class="tab-button active" role="tab" aria-selected="true" aria-controls="tab-desc" onclick="showTab('tab-desc')" onkeydown="handleTabKey(event)">
+                        <i class="fa-solid fa-crosshairs mr-2"></i>DESCRIPCIÓN
+                    </button>
+                    <button id="tab-rules-btn" class="tab-button" role="tab" aria-selected="false" aria-controls="tab-rules" onclick="showTab('tab-rules')" onkeydown="handleTabKey(event)">
+                        <i class="fa-solid fa-list-check mr-2"></i>REGLAS BASE
+                    </button>
+                    <!-- NUEVA PESTAÑA -->
+                    <button id="tab-format-btn" class="tab-button" role="tab" aria-selected="false" aria-controls="tab-format" onclick="showTab('tab-format')" onkeydown="handleTabKey(event)">
+                        <i class="fa-solid fa-medal mr-2"></i>FORMATO Y VICTORIA
+                    </button>
+                    <!-- FIN NUEVA PESTAÑA -->
+                    <button id="tab-class-btn" class="tab-button" role="tab" aria-selected="false" aria-controls="tab-class" onclick="showTab('tab-class')" onkeydown="handleTabKey(event)">
+                        <i class="fa-solid fa-layer-group mr-2"></i>CLASIFICACIÓN
+                    </button>
+                    <button id="tab-psych-btn" class="tab-button" role="tab" aria-selected="false" aria-controls="tab-psych" onclick="showTab('tab-psych')" onkeydown="handleTabKey(event)">
+                        <i class="fa-solid fa-microchip mr-2"></i>ESTRATEGIA MENTAL
+                    </button>
+                </div>
+
+                <!-- Contenido de Pestañas (Role ARIA Tabpanel) -->
+                
+                <!-- Pestaña 1: Descripción -->
+                <div id="tab-desc" class="tab-content active" role="tabpanel" aria-labelledby="tab-desc-btn">
+                    <h3 class="text-xl font-semibold mb-4 text-[var(--color-primary-neon)] border-b border-[var(--color-primary-neon)]/50 pb-2">Precisión y Control Mental</h3>
+                    <p class="mb-4">El tiro olímpico adaptado es un deporte de precisión y control mental para atletas con discapacidad. El objetivo es impactar blancos estáticos lo más cerca posible del centro (10 puntos, hasta 10,9 con decimales). Es parte del programa paralímpico desde Toronto 1976.</p>
+                    
+                    <h4 class="text-lg font-semibold mt-4 mb-2 text-[var(--color-accent-neon)]">Características Clave</h4>
+                    <ul class="list-disc list-inside ml-4 space-y-1 text-sm">
+                        <li>Armas y Distancias: Rifle y Pistola. 10 m (aire comprimido 4.5 mm), 25 m y 50 m (fuego .22).</li>
+                        <li>Posiciones: Se compite en posición de pie, de rodillas, tendido o sentados.</li>
+                        <li>Exigencia: Requiere altos niveles de concentración, control corporal y estabilidad emocional. Pequeñas variaciones mentales afectan el resultado.</li>
+                        <li>Formato: Rondas clasificatorias (ej. 60 disparos) y finales de eliminación (8 mejores) con puntuación decimal (hasta 10,9).</li>
+                    </ul>
+
+                    <div class="key-takeaway mt-6">
+                        <p class="font-bold">ADAPTACIÓN (SH-VI): TIRO AUDITIVO</p>
+                        <p class="text-sm">Personas ciegas (SH-VI) usan una mira electrónica especial que traduce la luz reflejada en la diana a señales sonoras. El tono más agudo indica que se está apuntando al centro. La puntería se afina por la memoria espacial y el sonido.</p>
+                    </div>
+                </div>
+
+                <!-- Pestaña 2: Reglas y Adaptaciones -->
+                <div id="tab-rules" class="tab-content" role="tabpanel" aria-labelledby="tab-rules-btn" hidden>
+                    <h3 class="text-xl font-semibold mb-4 text-[var(--color-primary-neon)] border-b border-[var(--color-primary-neon)]/50 pb-2">Reglas y Equipamiento Específico</h3>
+                    <p class="mb-4">Las reglas buscan igualar las condiciones. Los tiradores deben usar equipamiento homologado (chaquetas, guantes) con adaptaciones permitidas. Por ejemplo, las chaquetas se recortan para quienes compiten sentados.</p>
+
+                    <h4 class="text-lg font-semibold mt-4 mb-2 text-[var(--color-accent-neon)]">Adaptaciones de Equipamiento</h4>
+                    <ul class="list-disc list-inside ml-4 space-y-1 text-sm">
+                        <li>Sillas de Ruedas: Sub-clasificaciones (A, B, C) según el control de tronco, determinando la altura del respaldo permitido.</li>
+                        <li>Soporte SH2: Los atletas SH2 (afectación en brazos) usan un soporte especial con trípode y muelle para sostener el peso del rifle.</li>
+                        <li>Seguridad: Es primordial. Se requiere protección auditiva/visual (en armas de fuego) y seguir estrictos protocolos de manejo de armas.</li>
+                    </ul>
+
+                    <div class="key-takeaway mt-6">
+                        <p class="font-bold">REGLA CRÍTICA: USO DE CORREA (SLING)</p>
+                        <p class="text-sm">En rifle, la diferencia de equipamiento es clave:</p>
+                        <ul class="list-disc list-inside ml-2 mt-1 text-sm">
+                            <li>SH1 (sin soporte): Se les permite usar una correa de sujeción (sling) para estabilizar el arma.</li>
+                            <li>SH2 (con soporte): Tienen prohibido usar la correa de sujeción (sling), para evitar sumar dos ayudas de estabilidad.</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- NUEVO CONTENIDO: Formato y Victoria -->
+                <div id="tab-format" class="tab-content" role="tabpanel" aria-labelledby="tab-format-btn" hidden>
+                    <h3 class="text-xl font-semibold mb-4 text-[var(--color-primary-neon)] border-b border-[var(--color-primary-neon)]/50 pb-2">Estructura de la Competencia y Definición de Medallas</h3>
+                    <p class="mb-4">Para ganar, el tirador debe superar dos fases clave: la Ronda Clasificatoria (donde busca la consistencia) y la Ronda Final (donde demuestra control bajo eliminación).</p>
+
+                    <h4 class="text-lg font-semibold mt-4 mb-2 text-[var(--color-accent-neon)]">Fase 1: Clasificación (Búsqueda de la Consistencia)</h4>
+                    <ul class="list-disc list-inside ml-4 space-y-2 text-sm">
+                        <li><strong>Disparos:</strong> Varían según la prueba (ej. 40 tiros en pistola de aire femenina, 60 en rifle de aire masculino).</li>
+                        <li><strong>Puntuación:</strong> Se usa la puntuación entera (1 a 10). El total acumulado define la clasificación.</li>
+                        <li><strong>Meta:</strong> El objetivo es quedar entre los 8 mejores atletas para avanzar a la Fase 2.</li>
+                    </ul>
+
+                    <h4 class="text-lg font-semibold mt-4 mb-2 text-[var(--color-accent-neon)]">Fase 2: La Gran Final (Control Bajo Presión)</h4>
+                    <ul class="list-disc list-inside ml-4 space-y-2 text-sm">
+                        <li><strong>Puntuación Cero:</strong> Todos los atletas comienzan con la puntuación en cero, el rendimiento de clasificación ya no cuenta.</li>
+                        <li><strong>Puntuación Decimal:</strong> Se utiliza la puntuación con décimas (0.1), siendo 10.9 la máxima puntuación posible por disparo.</li>
+                        <li><strong>Sistema de Eliminación:</strong> Tras una serie inicial de disparos, se elimina al participante con menor puntuación cada cierto número de rondas, hasta que solo quedan dos atletas disputando el Oro y la Plata.</li>
+                    </ul>
+
+                    <div class="key-takeaway mt-6">
+                        <p class="font-bold">VICTORIA (LA REGLA DEL JUEGO)</p>
+                        <p class="text-sm">La victoria y las medallas se definen exclusivamente por el puntaje obtenido en la Ronda Final, demostrando la capacidad del atleta para ejecutar disparos perfectos (10.9) bajo la máxima presión y el formato de eliminación.</p>
+                    </div>
+                </div>
+                <!-- FIN NUEVO CONTENIDO -->
+
+                <!-- Pestaña 4: Clasificación (Ahora Pestaña 4) -->
+                <div id="tab-class" class="tab-content" role="tabpanel" aria-labelledby="tab-class-btn" hidden>
+                    <h3 class="text-xl font-semibold mb-4 text-[var(--color-primary-neon)] border-b border-[var(--color-primary-neon)]/50 pb-2">Clasificación Funcional</h3>
+                    <p class="mb-4">Agrupa a los deportistas según el impacto de su discapacidad en la práctica del deporte, asegurando la equidad. Las clases SH1 y SH2 son las de rango paralímpico.</p>
+                    
+                    <div class="space-y-3">
+                        <div class="p-3 border rounded-lg bg-[#2e2e5c] shadow-md">
+                            <strong class="text-[var(--color-accent-neon)]">SH1 (Pistola y Rifle):</strong> Atletas con discapacidad en extremidades inferiores o superiores que pueden sostener el arma por sí mismos sin soporte.
+                        </div>
+                        <div class="p-3 border rounded-lg bg-[#2e2e5c] shadow-md">
+                            <strong class="text-[var(--color-accent-neon)]">SH2 (Rifle):</strong> Atletas con discapacidad que afecta significativamente las extremidades superiores y requieren un soporte para el rifle.
+                        </div>
+                        <div class="p-3 border rounded-lg bg-[#2e2e5c] shadow-md">
+                            <strong class="text-[var(--color-accent-neon)]">SH-VI (Visual):</strong> Tiradores ciegos o con baja visión que usan la mira sonora. No están en Juegos Paralímpicos.
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Pestaña 5: Estrategia Psicológica (Ahora Pestaña 5) -->
+                <div id="tab-psych" class="tab-content" role="tabpanel" aria-labelledby="tab-psych-btn" hidden>
+                    <h3 class="text-xl font-semibold mb-4 text-[var(--color-primary-neon)] border-b border-[var(--color-primary-neon)]/50 pb-2">Módulo: Entrenamiento Mental Avanzado</h3>
+                    <p class="mb-4">El plan psicológico es integral, dinámico e innovador. Es el factor determinante para el éxito a nivel de élite.</p>
+                    
+                    <!-- Tarjetas de Estrategia -->
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
+                        <div class="strategy-card">
+                            <div class="icon"><i class="fa-solid fa-eye"></i></div>
+                            <h4 class="font-bold text-[var(--color-primary-neon)]">Foco Atencional (Quiet Eye)</h4>
+                            <p class="text-sm">Rutinas pre-disparo, Biofeedback (controlar ritmo cardíaco) y la técnica del "Quiet Eye" (ojo quieto) para optimizar el momento del disparo.</p>
+                        </div>
+                        <div class="strategy-card">
+                            <div class="icon"><i class="fa-solid fa-brain"></i></div>
+                            <h4 class="font-bold text-[var(--color-primary-neon)]">Visualización Multisensorial</h4>
+                            <p class="text-sm">Ensayo mental con todos los sentidos (kinestésico, auditivo, táctil). Permite practicar el afrontamiento de errores antes de que ocurran.</p>
+                        </div>
+                        <div class="strategy-card">
+                            <div class="icon"><i class="fa-solid fa-heart-pulse"></i></div>
+                            <h4 class="font-bold text-[var(--color-primary-neon)]">Regulación Emocional</h4>
+                            <p class="text-sm">Técnicas de respiración diafragmática y Reencuadre Cognitivo (cambiar pensamientos negativos por positivos y funcionales).</p>
+                        </div>
+                        <div class="strategy-card">
+                            <div class="icon"><i class="fa-solid fa-star"></i></div>
+                            <h4 class="font-bold text-[var(--color-primary-neon)]">Motivación y Metas SMART</h4>
+                            <p class="text-sm">Fijación de metas SMART. "Revivir las mejores actuaciones" y uso de estímulos para reforzar la autoconfianza.</p>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+
+        </section>
+
+        <!-- Minijuegos Interactivos (Columna 2) -->
+        <section class="lg:col-span-1 space-y-8">
+            <h2 class="text-3xl font-bold pb-2 section-title">SIMULACIÓN Y PRUEBAS</h2>
+
+            <!-- Minijuego 1: Clasificación Funcional (SH1/SH2) -->
+            <div id="minigame-1" class="card p-6">
+                <h3 class="text-xl font-bold mb-3 text-[var(--color-accent-neon)] border-b border-[var(--color-accent-neon)]/50 pb-2">Juego 1: Test de Clasificación Funcional</h3>
+                <p class="text-sm mb-4 opacity-80">Valida la comprensión de las categorías de competencia.</p>
+                <div id="quiz-question-container" class="space-y-3">
+                    <!-- Preguntas inyectadas por JS -->
+                </div>
+                <div id="quiz-result" class="mt-4 p-2 rounded font-bold text-center hidden" role="status" aria-live="polite"></div>
+                <button id="quiz-next-btn" class="w-full mt-4 p-3 rounded-lg btn-primary font-semibold hidden" onclick="loadNextQuestion()">Siguiente Pregunta</button>
+                <button id="quiz-start-btn" class="w-full mt-4 p-3 rounded-lg btn-primary font-semibold" onclick="startQuiz()">Comenzar Test</button>
+            </div>
+            
+            <!-- Minijuego 2: Reencuadre Mental (Reformulado) -->
+            <div id="minigame-2-reformulated" class="card p-6">
+                <h3 class="text-xl font-bold mb-3 text-[var(--color-accent-neon)] border-b border-[var(--color-accent-neon)]/50 pb-2">Juego 2: Protocolo de Reencuadre Mental</h3>
+                <p class="text-sm mb-4 opacity-80">Responde correctamente a los escenarios de presión en la final.</p>
+                
+                <div id="game3-container" class="space-y-4">
+                    <div class="p-4 rounded-lg game-thought-box border shadow-md">
+                        <p class="font-semibold text-center" id="game3-thought">"Acabo de hacer un 8.9... voy a arruinar la final."</p>
+                    </div>
+                    
+                    <div id="game3-choices" class="space-y-3">
+                        <!-- Opciones inyectadas por JS -->
+                    </div>
+                    
+                    <!-- ARIA Live region para anunciar el feedback -->
+                    <div id="game3-feedback" class="p-3 rounded text-center font-semibold hidden" role="status" aria-live="polite"></div>
+                    <button id="game3-next-btn" class="w-full mt-2 p-3 rounded-lg btn-primary font-semibold hidden" onclick="loadNextScenario()">Siguiente Escenario</button>
+                </div>
+            </div>
+
+        </section>
+    </main>
+
+    <script>
+        // --- Variables Globales de Accesibilidad ---
+        const html = document.documentElement;
+        const body = document.body;
+        const initialFontSize = parseFloat(getComputedStyle(body).fontSize);
+        let currentFontSize = initialFontSize;
+        const tabButtons = document.querySelectorAll('[role="tab"]');
+        
+        // --- Lógica de Inicialización y Accesibilidad ---
+        document.addEventListener('DOMContentLoaded', () => {
+            // Eliminar clases de modo claro/oscuro ya que es modo único
+            html.classList.remove('light', 'dark');
+            
+            // Inicializar minijuegos
+            loadNextQuestion();
+            document.getElementById('quiz-start-btn').classList.remove('hidden');
+            loadNextScenario();
+            
+            // Inicializar el primer tab activo
+            showTab('tab-desc');
+        });
+
+        // Text Size Adjustment
+        document.getElementById('btn-text-increase').addEventListener('click', () => {
+            if (currentFontSize < initialFontSize * 1.5) {
+                currentFontSize += 2;
+                body.style.fontSize = `${currentFontSize}px`;
+            }
+        });
+
+        document.getElementById('btn-text-decrease').addEventListener('click', () => {
+            if (currentFontSize > initialFontSize * 0.7) {
+                currentFontSize -= 2;
+                body.style.fontSize = `${currentFontSize}px`;
+            }
+        });
+        
+        // --- Lógica de Pestañas (Tabs) con ARIA y Teclado ---
+        function showTab(tabId) {
+            // Ocultar todo el contenido y actualizar ARIA
+            document.querySelectorAll('[role="tabpanel"]').forEach(content => {
+                content.classList.remove('active');
+                content.setAttribute('hidden', 'true');
+            });
+            // Quitar clase 'active' de todos los botones y ARIA
+            tabButtons.forEach(button => {
+                button.classList.remove('active');
+                button.setAttribute('aria-selected', 'false');
+            });
+
+            // Mostrar el contenido seleccionado
+            const content = document.getElementById(tabId);
+            content.classList.add('active');
+            content.removeAttribute('hidden');
+            
+            // Marcar el botón seleccionado
+            const button = document.querySelector(`[aria-controls="${tabId}"]`);
+            button.classList.add('active');
+            button.setAttribute('aria-selected', 'true');
+        }
+
+        // Manejo de navegación por teclado (Flechas Derecha/Izquierda)
+        function handleTabKey(event) {
+            let index = Array.from(tabButtons).indexOf(event.target);
+
+            if (event.key === 'ArrowRight') {
+                index = (index + 1) % tabButtons.length;
+                tabButtons[index].focus();
+                showTab(tabButtons[index].getAttribute('aria-controls'));
+            } else if (event.key === 'ArrowLeft') {
+                index = (index - 1 + tabButtons.length) % tabButtons.length;
+                tabButtons[index].focus();
+                showTab(tabButtons[index].getAttribute('aria-controls'));
+            } else if (event.key === 'Enter' || event.key === ' ') {
+                event.preventDefault(); // Prevenir el desplazamiento de la página
+                showTab(event.target.getAttribute('aria-controls'));
+            }
+        }
+
+
+        // --- MINIJUEGOS ---
+
+        // Minijuego 1: Clasificación Quiz
+        const quizQuestions = [
+            {
+                q: "¿Qué clase funcional (SH1 o SH2) está reservada para tiradores que requieren un soporte para sostener el peso del rifle?",
+                a: "SH2",
+                options: ["SH1", "SH2", "SH-VI"]
+            },
+            {
+                q: "Un tirador SH1 en carabina tendida (prone) ¿puede usar una correa de sujeción (sling)?",
+                a: "Sí, los SH1 usan correa (sling).",
+                options: ["Sí, los SH1 usan correa (sling).", "No, solo los SH2 usan correa.", "No, nadie puede usar correa."]
+            },
+            {
+                q: "La adaptación para tiradores con discapacidad visual (SH-VI) es la mira sonora. ¿Qué tono indica que está apuntando al centro?",
+                a: "El tono más agudo o intenso.",
+                options: ["El tono más grave o bajo.", "El tono más agudo o intenso.", "Un tono intermitente."]
+            },
+        ];
+        let currentQuestionIndex = 0;
+        let score = 0;
+        let quizActive = false;
+
+        function startQuiz() {
+            quizActive = true;
+            score = 0;
+            currentQuestionIndex = 0;
+            document.getElementById('quiz-start-btn').classList.add('hidden');
+            document.getElementById('quiz-result').classList.add('hidden');
+            document.getElementById('quiz-next-btn').classList.add('hidden');
+            loadNextQuestion();
+        }
+
+        function loadNextQuestion() {
+            if (!quizActive) return;
+
+            const container = document.getElementById('quiz-question-container');
+            const nextBtn = document.getElementById('quiz-next-btn');
+            
+            nextBtn.classList.add('hidden');
+            container.innerHTML = ''; // Limpiar preguntas anteriores
+
+            if (currentQuestionIndex >= quizQuestions.length) {
+                // Fin del Quiz
+                const finalResult = document.getElementById('quiz-result');
+                finalResult.textContent = `[EVALUACIÓN FINAL COMPLETADA] Puntuación: ${score} de ${quizQuestions.length}.`;
+                finalResult.className = `mt-4 p-2 rounded font-bold text-center ${score >= quizQuestions.length / 2 ? 'bg-[var(--color-accent-neon)] text-[var(--color-bg)]' : 'bg-red-600 text-white'} shadow-xl`;
+                finalResult.classList.remove('hidden');
+                document.getElementById('quiz-start-btn').textContent = 'Reiniciar Test';
+                document.getElementById('quiz-start-btn').classList.remove('hidden');
+                quizActive = false;
+                return;
+            }
+
+            const qData = quizQuestions[currentQuestionIndex];
+            const qElement = document.createElement('p');
+            qElement.className = 'font-semibold text-lg mb-4 text-[var(--color-primary-neon)]';
+            qElement.textContent = `[Q-${currentQuestionIndex + 1}]: ${qData.q}`;
+            container.appendChild(qElement);
+
+            qData.options.forEach(option => {
+                const btn = document.createElement('button');
+                btn.textContent = option;
+                btn.className = 'w-full p-3 rounded-lg btn-primary transition-all duration-200';
+                btn.setAttribute('data-answer', option);
+                btn.onclick = () => checkAnswer(btn, qData.a);
+                container.appendChild(btn);
+            });
+            
+            document.getElementById('quiz-result').classList.add('hidden');
+        }
+
+        function checkAnswer(selectedBtn, correctAnswer) {
+            if (!quizActive) return;
+
+            const allButtons = document.getElementById('quiz-question-container').querySelectorAll('button');
+            const nextBtn = document.getElementById('quiz-next-btn');
+
+            allButtons.forEach(btn => btn.disabled = true);
+            const isCorrect = selectedBtn.getAttribute('data-answer') === correctAnswer;
+            const resultDisplay = document.getElementById('quiz-result');
+
+            if (isCorrect) {
+                score++;
+                selectedBtn.classList.remove('btn-primary');
+                selectedBtn.classList.add('bg-[var(--color-accent-neon)]', 'text-[var(--color-bg)]', 'shadow-lg');
+                resultDisplay.textContent = '[CONFIRMACIÓN]: Respuesta Correcta. +1 Punto.';
+            } else {
+                selectedBtn.classList.remove('btn-primary');
+                selectedBtn.classList.add('bg-red-600', 'text-white', 'shadow-lg');
+                allButtons.forEach(btn => {
+                    if (btn.getAttribute('data-answer') === correctAnswer) {
+                        btn.classList.remove('btn-primary');
+                        btn.classList.add('bg-green-700', 'text-white', 'shadow-lg');
+                    }
+                });
+                resultDisplay.textContent = `[ERROR]: Respuesta Incorrecta. La clave era: ${correctAnswer}.`;
+            }
+
+            resultDisplay.classList.remove('hidden');
+            resultDisplay.className = `mt-4 p-2 rounded font-bold text-center ${isCorrect ? 'bg-[var(--color-accent-neon)] text-[var(--color-bg)]' : 'bg-red-600 text-white'} shadow-xl`;
+            nextBtn.classList.remove('hidden');
+            currentQuestionIndex++;
+        }
+
+        // --- Minijuego 2: Reencuadre Mental ---
+        
+        const scenarios = [
+            {
+                thought: "Acabo de hacer un 8.9... voy a arruinar la final.",
+                choices: [
+                    { text: "Acción de Reencuadre: 'Enfócate en la rutina. Respira. Este disparo es el único que importa.'", correct: true },
+                    { text: "Respuesta Ansiosa: '¡Tengo que apurarme y hacer un 10.9 ahora para compensar!'", correct: false }
+                ],
+                feedback: "¡Correcto! El Protocolo de Reencuadre Cognitivo se basa en volver al proceso (tu rutina) e ignorar el resultado pasado."
+            },
+            {
+                thought: "El público está haciendo ruido justo cuando voy a disparar.",
+                choices: [
+                    { text: "Acción de Afrontamiento: Bajar el arma, respirar profundo y reiniciar la secuencia de tiro.", correct: true },
+                    { text: "Respuesta de Fuga: Enojarme con el ruido y tratar de disparar rápido antes de que vuelva a sonar.", correct: false }
+                ],
+                feedback: "¡Exacto! Este es un 'Plan de Acción ante Contratiempos'. Controla lo que puedes controlar (tu respiración y rutina)."
+            },
+            {
+                thought: "Voy ganando por un punto. Solo un disparo más... No puedo fallar.",
+                choices: [
+                    { text: "Respuesta de Ansiedad: Pensar 'No falles' y aguantar la respiración con fuerza.", correct: false },
+                    { text: "Acción de Confianza: Visualizar un disparo perfecto, respirar y ejecutar mi rutina, igual que en el entrenamiento.", correct: true }
+                ]
+                ,
+                feedback: "¡Muy bien! Usar la Visualización y confiar en la rutina evita que la ansiedad por el resultado (ganar) interfiera."
+            }
+        ];
+        let currentScenarioIndex = 0;
+
+        function loadNextScenario() {
+            if (currentScenarioIndex >= scenarios.length) {
+                currentScenarioIndex = 0; // Reiniciar el juego
+            }
+
+            const scenario = scenarios[currentScenarioIndex];
+            const thoughtEl = document.getElementById('game3-thought');
+            const choicesEl = document.getElementById('game3-choices');
+            const feedbackEl = document.getElementById('game3-feedback');
+            const nextBtn = document.getElementById('game3-next-btn');
+
+            thoughtEl.textContent = scenario.thought;
+            choicesEl.innerHTML = ''; // Limpiar opciones
+            feedbackEl.classList.add('hidden');
+            nextBtn.classList.add('hidden');
+
+            scenario.choices.forEach(choice => {
+                const btn = document.createElement('button');
+                btn.textContent = choice.text;
+                btn.className = 'w-full p-3 rounded-lg btn-primary transition-all duration-200';
+                btn.onclick = () => checkScenario(choice.correct, scenario.feedback, btn);
+                choicesEl.appendChild(btn);
+            });
+        }
+
+        function checkScenario(isCorrect, feedback, selectedBtn) {
+            const feedbackEl = document.getElementById('game3-feedback');
+            const nextBtn = document.getElementById('game3-next-btn');
+            const choiceButtons = document.getElementById('game3-choices').querySelectorAll('button');
+
+            // Deshabilitar botones y aplicar estilo de resultado
+            choiceButtons.forEach(btn => {
+                btn.disabled = true;
+                if (btn.textContent === scenarios[currentScenarioIndex].choices.find(c => c.correct).text) {
+                    // Resaltar respuesta correcta
+                    btn.classList.remove('btn-primary');
+                    btn.classList.add('bg-[var(--color-accent-neon)]', 'text-[var(--color-bg)]', 'shadow-xl'); 
+                } else if (btn === selectedBtn && !isCorrect) {
+                     // Resaltar la selección incorrecta
+                     btn.classList.remove('btn-primary');
+                     btn.classList.add('bg-red-600', 'text-white', 'shadow-xl');
+                } else {
+                    // Atenuar botones no seleccionados
+                    btn.classList.remove('btn-primary');
+                    btn.classList.add('bg-gray-700', 'text-gray-400', 'opacity-50', 'shadow-none');
+                }
+            });
+
+            feedbackEl.textContent = feedback;
+            feedbackEl.classList.remove('hidden');
+            nextBtn.classList.remove('hidden');
+
+            if (isCorrect) {
+                feedbackEl.className = 'p-3 rounded text-center font-semibold bg-[var(--color-accent-neon)] text-[var(--color-bg)] shadow-xl';
+            } else {
+                feedbackEl.className = 'p-3 rounded text-center font-semibold bg-red-600 text-white shadow-xl';
+            }
+            
+            currentScenarioIndex++;
+        }
+
+    </script>
+</body>
+</html>
